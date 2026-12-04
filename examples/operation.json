@@ -1,0 +1,9 @@
+{
+  "command": "set-capacity",
+  "expected_generation": 1,
+  "payload": {
+    "slot": "RB-N1",
+    "remaining": 0,
+    "minute": 700
+  }
+}
