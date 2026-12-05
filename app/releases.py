@@ -51,8 +51,13 @@ def publish(db, revision, expected, actor, reason="publish", target=None):
     else:
         template = checked_snapshot(db, get_release(db, target))
         current_by_id = {key: (seq, body) for key, seq, body in rows_at_head(db)}
+        members = {key for key, _, _ in template}
+        # Exposure credentials outlive a catalog rollback: they remain confirmable while in
+        # force and pending ones still hold their channel's probe quota.
+        keep = members | {key for key, (_, body) in current_by_id.items()
+                         if key not in members and body.get("kind") == "offer"}
         # A new value, ACL or withdrawal supersedes the historical value even during rollback.
-        records = [(key, *current_by_id[key]) for key, _, _ in template if key in current_by_id]
+        records = [(key, *current_by_id[key]) for key in sorted(current_by_id) if key in keep]
     signature = snapshot_digest(records)
     high_water = change_number(db)
     if previous and reason == "publish" and all(
